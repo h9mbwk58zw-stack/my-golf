@@ -390,6 +390,10 @@
   .rk .v small{display:block;font-size:9.5px;color:var(--sub);font-weight:700}
   .rk .v.bad{color:#ff8fa3}.rk .v.good{color:var(--mint)}
   /* バックアップ */
+  .sendname{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--text);font:inherit;font-size:15px;margin:8px 0 2px}
+  .sendmeta{font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.6}
+  .sendmeta b{color:#fff}
+  .sendout{width:100%;box-sizing:border-box;height:90px;margin-top:8px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#08130e;color:var(--text);font:11px/1.4 ui-monospace,Menlo,monospace;padding:8px}
   .bkmeta{font-size:12px;color:var(--sub);line-height:1.7;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin-top:10px}
   .bkmeta b{color:var(--text)}
   .bkmeta .warn{color:#ff8fa3;font-weight:800}
@@ -535,6 +539,14 @@
       <h2>⛳ コースでのあなたの癖</h2>
       <p class="hint" id="habitHint">ラウンドで記録したデータから、練習場だけでは分からないコースでの傾向をまとめます。</p>
       <div id="habitBody"></div>
+    </div>
+    <div class="card key" id="sendCard">
+      <h2>📤 練習データを送る</h2>
+      <p class="hint">練習場で記録したショットを、文字にしてコピーします。LINEやメールに<b>そのまま貼り付けて</b>送ってください。</p>
+      <input type="text" id="sendName" class="sendname" placeholder="名前（ニックネームでOK）" maxlength="20" autocomplete="off">
+      <div class="btnrow"><button class="btn primary" id="sendCopy">📋 データをコピー</button></div>
+      <div class="sendmeta" id="sendMeta"></div>
+      <textarea id="sendOut" class="sendout" readonly hidden></textarea>
     </div>
     <div class="card">
       <h2>💾 データのバックアップ</h2>
@@ -3064,6 +3076,23 @@ function importBackup(text){
   }catch(e){alert("保存に失敗しました: "+e.message);return;}
   alert("読み込みが完了しました。アプリを再読み込みします。");location.reload();
 }
+/* ---------- 練習データを送る（文字にしてコピー → LINEなどに貼る） ---------- */
+function sendCode(){
+  const nm=($("sendName").value||"").trim().replace(/[|;\n]/g," ").slice(0,20)||"名前なし";
+  const by={};shots.forEach(s=>{(by[s.club]=by[s.club]||[]).push(`${s.dist},${s.lat}`);});
+  const body=Object.keys(by).map(c=>`${c}:${by[c].join(" ")}`).join(";");
+  return{code:`MYGOLF1|${nm}|${new Date().toISOString().slice(0,10)}|${body}`,n:shots.length,clubs:Object.keys(by).length};
+}
+$("sendCopy").onclick=()=>{
+  const r=sendCode(),out=$("sendOut"),meta=$("sendMeta");
+  if(!r.n){meta.innerHTML="まだショットがありません。練習場モードで落ちた場所をタップして記録してください。";out.hidden=true;return;}
+  try{localStorage.setItem("golfSendName",JSON.stringify($("sendName").value||""));}catch(e){}
+  out.value=r.code;out.hidden=false;
+  const ok=()=>{meta.innerHTML=`✅ コピーしました（<b>${r.clubs}</b>本・<b>${r.n}</b>球）。LINEなどに貼り付けて送ってください。`;toast("コピーしました");};
+  const ng=()=>{out.focus();out.select();meta.innerHTML=`下の文字を<b>長押し →「すべて選択」→「コピー」</b>して、LINEなどに貼り付けて送ってください（<b>${r.n}</b>球）。`;};
+  try{navigator.clipboard.writeText(r.code).then(ok,ng);}catch(e){ng();}
+};
+try{const n=JSON.parse(localStorage.getItem("golfSendName")||'""');if(n)$("sendName").value=n;}catch(e){}
 $("bkExport").onclick=exportBackup;
 $("bkImport").onclick=()=>$("bkFile").click();
 $("bkFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>importBackup(String(rd.result));rd.readAsText(f);e.target.value="";};
