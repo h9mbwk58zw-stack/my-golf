@@ -679,6 +679,21 @@
 <div class="toast" id="toast"></div>
 
 <script>
+/* ---------- 確認・お知らせ（ブラウザの確認ダイアログが使えない画面でも動くように自前で表示） ---------- */
+function _dlg(msg,okLabel,cancel,danger){return new Promise(res=>{
+  const bg=document.createElement("div");
+  bg.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px";
+  const box=document.createElement("div");
+  box.style.cssText="background:#1b2420;color:#eef5f0;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:20px 18px 16px;max-width:340px;width:100%;font-size:14px;line-height:1.6;box-shadow:0 10px 40px rgba(0,0,0,.5)";
+  const p=document.createElement("div");p.style.whiteSpace="pre-line";p.textContent=msg;box.appendChild(p);
+  const row=document.createElement("div");row.className="btnrow";row.style.cssText="display:flex;gap:10px;margin-top:16px";
+  const done=v=>{bg.remove();res(v);};
+  if(cancel){const c=document.createElement("button");c.className="btn ghost";c.textContent="キャンセル";c.onclick=()=>done(false);row.appendChild(c);}
+  const ok=document.createElement("button");ok.className="btn "+(danger?"warn":"primary");ok.textContent=okLabel||"OK";ok.onclick=()=>done(true);row.appendChild(ok);
+  box.appendChild(row);bg.appendChild(box);bg.onclick=e=>{if(e.target===bg)done(false);};
+  document.body.appendChild(bg);ok.focus();});}
+const ask=(msg,okLabel,danger)=>_dlg(msg,okLabel||"OK",true,danger);
+window.alert=msg=>{_dlg(String(msg),"OK",false,false);};
 "use strict";
 const SVGNS="http://www.w3.org/2000/svg";
 const CLUBS=["DR","3W","5W","7W","UT","4I","5I","6I","7I","8I","9I","PW","SW"];
@@ -853,11 +868,11 @@ function stopSource(silent){
 }
 
 /* ---------- 計測セッション ---------- */
-function toggleSession(type){
+async function toggleSession(type){
   if(active&&active.type===type){stopSession();return;}
   if(active)stopSession();
   if(HR.src==="off"){
-    if(!confirm("心拍センサーが未接続です。\nデモ(シミュレーション)心拍で計測を開始しますか？\n\n※実機の接続は「心拍」タブから行えます"))return;
+    if(!(await ask("心拍センサーが未接続です。\nデモ(シミュレーション)心拍で計測を開始しますか？\n\n※実機の接続は「心拍」タブから行えます")))return;
     startSim();
   }
   active={id:Date.now(),type,start:Date.now(),end:null,samples:[],marks:[]};
@@ -995,7 +1010,7 @@ $("undoBtn").onclick=()=>{
   const idx=shots.map(s=>s.club).lastIndexOf(selClub);
   if(idx>=0){shots.splice(idx,1);save();renderRange();updateLastStats(null);}
 };
-$("clearBtn").onclick=()=>{if(confirm("全ショットデータを削除しますか？")){shots=[];save();renderRange();updateLastStats(null);}};
+$("clearBtn").onclick=async()=>{if(await ask("練習場で記録したショットをすべて削除しますか？\n（元に戻せません）","削除する",true)){shots=[];save();renderRange();updateLastStats(null);}};
 $("demoBtn").onclick=()=>{
   genDemo();renderRange();updateLastStats(null);
   alert("デモデータを追加しました。\n・全クラブ×8球のショット\n\n「データ」「コース」タブを見てみてください！");
@@ -1124,8 +1139,8 @@ function renderHeart(){
     <div class="diffmsg">${pct>10?`心拍が<b>${ins.thr}bpm以上</b>のとき、左右のブレが<b style="color:var(--heart)">約${pct}%大きく</b>なっています。コースモードの「緊張補正」をONにすると、この傾向を踏まえてハザードから余裕を持ったルートを提案します。`:pct<-10?`心拍が高いときの方がむしろ安定しています。適度な緊張がプラスに働くタイプです！`:`心拍の高さとブレにはっきりした関係は見られません。メンタルが安定しています。`}<br><span style="font-size:11px;color:var(--sub)">（${ins.nLo+ins.nHi}球を分析 / 各クラブの平均方向からのズレ）</span></div>`;
 }
 $("sessSel").onchange=()=>renderHeart();
-$("clearHrBtn").onclick=()=>{
-  if(!confirm("心拍の計測記録をすべて削除しますか？\n（ショットに付いた心拍は残ります）"))return;
+$("clearHrBtn").onclick=async()=>{
+  if(!(await ask("心拍の計測記録をすべて削除しますか？\n（ショットに付いた心拍は残ります）","削除する",true)))return;
   if(active)stopSession();
   sessions=[];saveSess();renderHeart();
 };
@@ -1989,7 +2004,7 @@ $("shotUndo").onclick=()=>{
 };
 $("puttMinus").onclick=()=>{if(!curRound)return;const hr=holeRec(curRound,curHole);hr.putts=Math.max(0,hr.putts-1);saveRounds();renderShotPanel();renderRoundUI();};
 $("puttPlus").onclick=()=>{if(!curRound)return;const hr=holeRec(curRound,curHole);hr.putts=Math.min(6,hr.putts+1);saveRounds();renderShotPanel();renderRoundUI();};
-$("holeDone").onclick=()=>{
+$("holeDone").onclick=async()=>{
   if(!curRound)return;
   const hr=holeRec(curRound,curHole);
   if(!hr.shots.length){toast("ショットを1打以上記録してください");return;}
@@ -1997,13 +2012,13 @@ $("holeDone").onclick=()=>{
   const h=HOLES[curHole-1],d=holeStrokes(hr)-h.par;
   toast(`${curHole}番 ${holeStrokes(hr)}打（${toParName(d)}）`);
   if(curHole<18){const nx=HOLES.find(x=>!holePlayed(curRound.holes[x.n])&&x.n>curHole);selectHole(nx?nx.n:curHole+1);}
-  else if(confirm("18ホール終了！ラウンドを終了してスコアカードを見ますか？"))endRound();
+  else if(await ask("18ホール終了！ラウンドを終了してスコアカードを見ますか？"))endRound();
   renderShotPanel();renderRoundUI();
 };
 
 /* ---------- ラウンド開始／終了 ---------- */
-$("roundBtn").onclick=()=>{
-  if(curRound){if(confirm("ラウンドを終了してスコアカードを保存しますか？"))endRound();return;}
+$("roundBtn").onclick=async()=>{
+  if(curRound){if(await ask("ラウンドを終了してスコアカードを保存しますか？"))endRound();return;}
   curRound={id:Date.now(),start:Date.now(),end:null,course:COURSE.name,tee:TEE.name+(COURSE.twoGreens?` ${GREEN}G`:""),green:GREEN,holes:{},sessId:null};
   rounds.push(curRound);
   rSelClub=CLUBS.map(stats).some(s=>s&&s.club==="DR")?"DR":rSelClub;
@@ -2575,8 +2590,8 @@ function drawReview(r,n){
   const saved=curRound;curRound={holes:{[n]:{...hr,done:true}}};drawRecorded();curRound=saved;
 }
 $("roundSel").onchange=e=>{scSelId=+e.target.value;entryHole=1;renderScore();};
-$("delRoundBtn").onclick=()=>{
-  if(!scSelId||!confirm("このラウンドの記録を削除しますか？"))return;
+$("delRoundBtn").onclick=async()=>{
+  if(!scSelId||!(await ask("このラウンドの記録を削除しますか？","削除する",true)))return;
   if(curRound&&curRound.id===scSelId){curRound=null;renderRoundUI();renderShotPanel();}
   rounds=rounds.filter(r=>r.id!==scSelId);scSelId=null;saveRounds();renderScore();
 };
@@ -3061,13 +3076,13 @@ async function exportBackup(){
   document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);done();
 }
-function importBackup(text){
+async function importBackup(text){
   let obj;try{obj=JSON.parse(text);}catch(e){alert("ファイルを読み込めませんでした。MY GOLF（GOLF NAVI）のバックアップファイル（.json）を選んでください。");return;}
   if(!obj||(obj.app!=="GOLF NAVI"&&obj.app!=="MY GOLF")||typeof obj.data!=="object"){alert("MY GOLF（GOLF NAVI）のバックアップファイルではないようです。");return;}
   const keys=Object.keys(obj.data).filter(k=>k.startsWith("golf")&&typeof obj.data[k]==="string");
   const c=bkCounts(k=>obj.data[k]??null);
   if(curRound||active){alert("ラウンド中・計測中は読み込めません。先に終了してください。");return;}
-  if(!confirm(`${fmtDate(obj.exported)} のバックアップを読み込みます。\nショット ${c.shots}球 ・ ラウンド ${c.rounds}回\n\n今このアプリに入っている記録は、すべて置き換わります。続けますか？`))return;
+  if(!(await ask(`${fmtDate(obj.exported)} のバックアップを読み込みます。\nショット ${c.shots}球 ・ ラウンド ${c.rounds}回\n\n今このアプリに入っている記録は、すべて置き換わります。続けますか？`)))return;
   try{
     bkKeys().forEach(k=>localStorage.removeItem(k));
     keys.forEach(k=>localStorage.setItem(k,obj.data[k]));
