@@ -937,7 +937,7 @@ CLUBS.forEach(c=>{
   b.onclick=()=>{selClub=c;chips.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x.textContent===c));renderRange();updateLastStats(null);};
   chips.appendChild(b);
 });
-const R={y:d=>470-d*(440/260),x:l=>170+l*(160/65),invD:y=>(470-y)/(440/260),invL:x=>(x-170)/(160/65)};
+const R={y:d=>470-d*(440/310),x:l=>170+l*(160/65),invD:y=>(470-y)/(440/310),invL:x=>(x-170)/(160/65)};
 const rangeSvg=$("rangeSvg");
 const clubColor=c=>({DR:"#e53935","3W":"#fb8c00",UT:"#fdd835","5I":"#7cb342","6I":"#43a047","7I":"#00897b","8I":"#039be5","9I":"#3949ab",PW:"#8e24aa",SW:"#d81b60"}[c]);
 
@@ -946,7 +946,7 @@ function renderRange(){
   rangeSvg.appendChild(el("rect",{x:0,y:0,width:340,height:500,fill:"url(#pRange)"}));
   rangeSvg.appendChild(el("rect",{x:0,y:0,width:340,height:500,filter:"url(#fNoise)"}));
   rangeSvg.appendChild(el("rect",{x:0,y:0,width:340,height:500,fill:"url(#gVignette)"}));
-  for(let d=50;d<=250;d+=50){
+  for(let d=50;d<=300;d+=50){
     const y=R.y(d);
     rangeSvg.appendChild(el("line",{x1:15,y1:y,x2:325,y2:y,stroke:"#fff","stroke-opacity":.45,"stroke-dasharray":"6 5"}));
     const t=el("text",{x:22,y:y-5,fill:"#fff","font-size":11,"font-weight":700,opacity:.85});t.textContent=d+"yd";rangeSvg.appendChild(t);
@@ -959,7 +959,7 @@ function renderRange(){
   drawDrillZone();
   const mine=shots.filter(s=>s.club===selClub),st=stats(selClub);
   if(st&&st.n>=3){ // ばらつき（平均±1σ）の楕円と平均の位置
-    rangeSvg.appendChild(el("ellipse",{cx:R.x(st.lat),cy:R.y(st.dist),rx:Math.max(st.sdL,2)*(160/65),ry:Math.max(st.sdD,2)*(440/260),fill:"rgba(255,255,255,.08)",stroke:"#fff","stroke-width":1.5,"stroke-dasharray":"5 4"}));
+    rangeSvg.appendChild(el("ellipse",{cx:R.x(st.lat),cy:R.y(st.dist),rx:Math.max(st.sdL,2)*(160/65),ry:Math.max(st.sdD,2)*(440/310),fill:"rgba(255,255,255,.08)",stroke:"#fff","stroke-width":1.5,"stroke-dasharray":"5 4"}));
     rangeSvg.appendChild(el("path",{d:`M${R.x(st.lat)-6} ${R.y(st.dist)}h12M${R.x(st.lat)} ${R.y(st.dist)-6}v12`,stroke:"#fff","stroke-width":2}));}
   const resCol=l=>Math.abs(l)<=10?"#ffffff":l<0?"#4ab4ff":"#ffa24a";
   mine.slice(-30).forEach((s,i,arr)=>{const last=i===arr.length-1;
