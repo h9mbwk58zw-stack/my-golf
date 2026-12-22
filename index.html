@@ -662,7 +662,7 @@
 <script>
 "use strict";
 const SVGNS="http://www.w3.org/2000/svg";
-const CLUBS=["DR","3W","UT","5I","6I","7I","8I","9I","PW","SW"];
+const CLUBS=["DR","3W","5W","7W","UT","4I","5I","6I","7I","8I","9I","PW","SW"];
 const DEMO_BASE={DR:[215,8,14,9],"3W":[195,5,12,8],UT:[180,3,10,7],"5I":[170,2,9,6],"6I":[160,1,8,6],"7I":[148,-1,7,5],"8I":[136,0,6,5],"9I":[124,0,6,4],PW:[110,0,5,4],SW:[85,0,5,4]};
 const ZONES=[
   {name:"リラックス",min:0,max:90,color:"#42a5f5"},
@@ -840,7 +840,7 @@ CLUBS.forEach(c=>{
 });
 const R={y:d=>470-d*(440/310),x:l=>170+l*(160/65),invD:y=>(470-y)/(440/310),invL:x=>(x-170)/(160/65)};
 const rangeSvg=$("rangeSvg");
-const clubColor=c=>({DR:"#e53935","3W":"#fb8c00",UT:"#fdd835","5I":"#7cb342","6I":"#43a047","7I":"#00897b","8I":"#039be5","9I":"#3949ab",PW:"#8e24aa",SW:"#d81b60"}[c]);
+const clubColor=c=>({DR:"#e53935","3W":"#fb8c00","5W":"#ffa726","7W":"#ffcc80",UT:"#fdd835","4I":"#c0ca33","5I":"#7cb342","6I":"#43a047","7I":"#00897b","8I":"#039be5","9I":"#3949ab",PW:"#8e24aa",SW:"#d81b60"}[c]);
 
 function renderRange(){
   rangeSvg.innerHTML="";
@@ -911,7 +911,7 @@ function genDemo(){
   const pDur=60*60e3;let v=80;
   for(let t=0;t<=pDur;t+=15e3){const target=t>pDur/2?104:86;v+=(target-v)*0.15+g()*3;ps.samples.push({t:ps.start+t,hr:Math.round(v)});}
   ps.end=ps.start+pDur;
-  CLUBS.forEach(c=>{const[d,b,sl,sd]=DEMO_BASE[c];
+  Object.keys(DEMO_BASE).forEach(c=>{const[d,b,sl,sd]=DEMO_BASE[c];
     for(let i=0;i<8;i++){
       const t=ps.start+Math.floor(Math.random()*pDur);
       const smp=ps.samples[Math.min(ps.samples.length-1,Math.round((t-ps.start)/15e3))];
@@ -2251,7 +2251,7 @@ function renderTrend(){
 }
 
 /* ---------- 前回との比較 ---------- */
-const IRONS=["5I","6I","7I","8I","9I","PW"];
+const IRONS=["4I","5I","6I","7I","8I","9I","PW"];
 function roundMetrics(r){
   const S=roundSummary(r);if(!S)return null;
   const played=HOLES.map(h=>({h,i:HOLE_INFO[h.n-1],st:holeStats(r,h)})).filter(x=>x.st);
